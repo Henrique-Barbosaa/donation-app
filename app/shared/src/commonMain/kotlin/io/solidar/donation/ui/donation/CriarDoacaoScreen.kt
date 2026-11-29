@@ -2,7 +2,6 @@ package io.solidar.donation.ui.donation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,8 +41,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,6 +105,9 @@ fun CriarDoacaoScreen(
             onNavigateBack()
         },
         onSubmit = viewModel::submeterDoacao,
+        imagem = uiState.imagem,
+        onImagemSelecionada = viewModel::selecionarImagem,
+        onRemoverImagem = viewModel::removerImagem,
         modifier = modifier,
     )
 }
@@ -125,6 +125,9 @@ fun CriarDoacaoContent(
     onNavigateBack: () -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    imagem: ImagemSelecionada? = null,
+    onImagemSelecionada: (ImagemSelecionada) -> Unit = {},
+    onRemoverImagem: () -> Unit = {},
 ) {
     val erros = validarDoacao(form)
     val scrollState = rememberScrollState()
@@ -189,75 +192,11 @@ fun CriarDoacaoContent(
             }
 
             // Seção 1: Upload / Foto do Item
-            var exibiuAvisoUpload by remember { mutableStateOf(false) }
-
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable(role = Role.Button) { exibiuAvisoUpload = !exibiuAvisoUpload },
-            ) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Camera,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(32.dp),
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "Foto da doação",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.semantics { heading() },
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text =
-                            if (exibiuAvisoUpload) {
-                                "O envio de fotos pela galeria/câmera será liberado na próxima versão."
-                            } else {
-                                "Toque para adicionar uma foto da doação (opcional)."
-                            },
-                        style = MaterialTheme.typography.bodySmall,
-                        color =
-                            if (exibiuAvisoUpload) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+            CartaoFotoDoacao(
+                imagem = imagem,
+                onImagemSelecionada = onImagemSelecionada,
+                onRemoverImagem = onRemoverImagem,
+            )
 
             // Seção 2: Nome do Item
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
