@@ -24,9 +24,16 @@ sealed class CriarDoacaoState {
     data class Error(val message: String) : CriarDoacaoState()
 }
 
+/** Foto escolhida pelo usuário, ainda não enviada ao backend. */
+class ImagemSelecionada(
+    val bytes: ByteArray,
+    val nome: String,
+)
+
 data class CriarDoacaoUiState(
     val form: DoacaoForm = DoacaoForm(),
     val submissionState: CriarDoacaoState = CriarDoacaoState.Idle,
+    val imagem: ImagemSelecionada? = null,
 )
 
 /**
@@ -46,6 +53,14 @@ class CriarDoacaoViewModel(
 
     fun resetState() {
         _uiState.value = CriarDoacaoUiState()
+    }
+
+    fun selecionarImagem(imagem: ImagemSelecionada) {
+        _uiState.update { it.copy(imagem = imagem) }
+    }
+
+    fun removerImagem() {
+        _uiState.update { it.copy(imagem = null) }
     }
 
     fun submeterDoacao() {
@@ -100,7 +115,13 @@ class CriarDoacaoViewModel(
                     motivo = motivo,
                 )
 
-            val result = repository.criarDoacao(input = input)
+            val imagem = _uiState.value.imagem
+            val result =
+                repository.criarDoacao(
+                    input = input,
+                    imagemBytes = imagem?.bytes,
+                    imagemNome = imagem?.nome,
+                )
             result.fold(
                 onSuccess = { doacao ->
                     _uiState.update { it.copy(submissionState = CriarDoacaoState.Success(doacao)) }
