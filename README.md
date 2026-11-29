@@ -55,15 +55,19 @@ Este projeto combina:
   - Contribuições em dinheiro via PIX atualizam o valor `arrecadado_em_centavos` da campanha no backend;
   - Doação de itens controla as quantidades já doadas e vincula a doação à instituição organizadora.
 
-### Publicação, Exploração e Efetivação de Doações
-- **Publicação de doação (`CriarDoacaoScreen`):** envio `multipart/form-data` com campo de foto da doação, nome do item, quantidade, categoria, condição (`Novo` ou `Usado`), descrição e motivo opcional.
-- **Exploração e Interesse (`ExplorarScreen` e aba `Oferecem doações` na `HomeScreen`):** busca textual, filtro por categoria e ação **"Tenho interesse"** (com envio opcional de mensagem e sincronização com o backend).
+### Publicação, Exploração, Detalhes e Efetivação de Doações
+- **Publicação de doação com foto real (`CriarDoacaoScreen`, `CartaoFotoDoacao`):** seleção de imagem da galeria via **FileKit** (prévia, troca e remoção) e envio `multipart/form-data` com nome do item, quantidade, categoria, condição (`Novo` ou `Usado`), descrição e motivo opcional.
+- **Exploração, Detalhes e Interesse (`ExplorarScreen`, `DoacaoDetalheScreen` e aba `Oferecem doações` na `HomeScreen`):** busca textual, filtro por categoria, tela dedicada de detalhes da doação com carregamento de imagem remota via **Coil 3** (`ImagemRemota`) e ação **"Tenho interesse"** (com envio opcional de mensagem e sincronização com o backend).
 - **Histórico e Efetivação (`HistoricoScreen`, `EfetivarDoacaoScreen`):**
   - Abas **Feitas**, **Interessados**, **Recebidas** e **Campanhas** (para instituições);
   - Consulta de interessados por doação, cancelamento de doações pendentes e efetivação de entrega vinculando donatário e local de entrega.
 
+### Perfil, Edição de Dados e Segurança
+- **Tela de Perfil (`PerfilScreen`):** exibe dados reais da conta (`USUARIO`, `PESSOA_FISICA` ou `INSTITUICAO`), avatar de iniciais, credenciais cadastradas (CPF/CNPJ, e-mail, data de nascimento ou site), endereço completo e métricas reais de impacto (doações feitas, recebidas e campanhas favoritas).
+- **Edição de Dados e Alteração de Senha (`EditarPerfilScreen`, `AlterarSenhaScreen`, `PerfilViewModel`):** atualização de nome e endereço (com máscara de CEP) via `PUT /api/usuarios/perfil` e alteração segura de senha via `PUT /api/usuarios/senha`, preservando os dados do formulário em caso de falha.
+
 ### Modo Offline e Tratamento de Erros
-- Cache local em disco por usuário para campanhas, minhas campanhas, doações disponíveis, histórico de doações, favoritos e interesses (`FileLocalCacheStorage`);
+- Cache local em disco para campanhas, minhas campanhas, doações disponíveis, histórico de doações, perfil do usuário, favoritos e interesses (`FileLocalCacheStorage`);
 - Exibição automática do banner de **Modo offline** quando os dados vêm do cache local (`desatualizado = true`);
 - Tratamento exaustivo de estados via `TelaEstado` (`Carregando`, `Vazio`, `Sucesso`, `Erro`) com mensagens distintas para ausência de conexão (`FalhaDominio.SemConexao`), resposta inválida (`FalhaDominio.RespostaInvalida`) e erros de validação (`FalhaDominio.DadosInvalidos`).
 
@@ -102,6 +106,7 @@ donation-app/
 - Compose Multiplatform / Jetpack Compose (Material 3)
 - Navigation Compose (rotas tipadas e deep link)
 - Ktor Client + `kotlinx.serialization`
+- **Coil 3** (carregamento assíncrono de imagens remotas) e **FileKit** (seletor multiplataforma de imagens da galeria)
 - `kotlinx-coroutines-test`, `Turbine` e `compose.ui:ui-test`
 - Android Studio e Xcode (para iOS)
 
@@ -218,7 +223,7 @@ O aplicativo segue as diretrizes de acessibilidade do Material Design 3 e do lei
 1. **Cores Semânticas e Contraste (`MaterialTheme.colorScheme`):**
    - Todas as telas e componentes utilizam exclusivamente os papéis semânticos do tema (`primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `secondaryContainer`, `onSecondaryContainer`, `background`, `onBackground`, `surface`, `onSurface`, `surfaceVariant`, `onSurfaceVariant`, `error`, `errorContainer`, `onErrorContainer`), garantindo contraste adequado tanto no **Modo Claro** quanto no **Modo Escuro**, sem cores fixas fora do tema.
 2. **Hierarquia Semântica de Cabeçalhos (`heading()`):**
-   - Títulos principais e cabeçalhos de seção em todas as telas (`LoginScreen`, `SignUpScreen`, `HomeScreen`, `ExplorarScreen`, `CampanhaDetalheScreen`, `OpcoesDoacaoScreen`, `CriarDoacaoScreen`, `CriarCampanhaScreen`, `DoarItensCampanhaScreen`, `DoarDinheiroScreen`, `EfetivarDoacaoScreen`, `HistoricoScreen` e `PlaceholderScreen`) possuem `Modifier.semantics { heading() }`, permitindo navegação rápida por cabeçalhos no TalkBack.
+   - Títulos principais e cabeçalhos de seção em todas as telas (`LoginScreen`, `SignUpScreen`, `HomeScreen`, `ExplorarScreen`, `DoacaoDetalheScreen`, `CampanhaDetalheScreen`, `OpcoesDoacaoScreen`, `CriarDoacaoScreen`, `CriarCampanhaScreen`, `DoarItensCampanhaScreen`, `DoarDinheiroScreen`, `EfetivarDoacaoScreen`, `HistoricoScreen`, `PerfilScreen`, `EditarPerfilScreen`, `AlterarSenhaScreen` e `PlaceholderScreen`) possuem `Modifier.semantics { heading() }`, permitindo navegação rápida por cabeçalhos no TalkBack.
 3. **Descrições de Conteúdo (`contentDescription`) e Agrupamento Semântico:**
    - Controles interativos sem rótulo textual explícito possuem `contentDescription` descritivo da ação (ex.: `"Voltar"`, `"Adicionar campanha aos favoritos"`, `"Remover campanha dos favoritos"`, `"Diminuir quantidade"`, `"Aumentar quantidade"`, `"Mostrar senha"`, `"Ocultar senha"`, `"Criar nova doação"`, `"Criar campanha ou doação"`, `"Ativar pedido de objetos"`, `"Ativar pedido de dinheiro"`, `"Remover local de coleta 1"` e leitura percentual nas barras de progresso).
    - Ícones e elementos meramente decorativos utilizam `contentDescription = null` ou `Modifier.clearAndSetSemantics {}` para evitar leituras redundantes no TalkBack.
@@ -236,9 +241,9 @@ Para validar a navegação por voz no dispositivo Android ou emulador:
    ```
 2. **Fluxo verificado no TalkBack:**
    - **Login e Cadastro (`LoginScreen` / `SignUpScreen`):** Leitura do cabeçalho *"Bem-vindo de volta!"*, anúncio dos campos de texto *"E-mail"* e *"Senha"* sem duplicidade de ícone, botão *"Mostrar senha"* / *"Ocultar senha"*, botão *"Esqueci minha senha"* e seleção de perfil (*"Pessoa Física, botão"* e *"Instituição / ONG, botão"*).
-   - **Feed Principal, Explorar e Navegação (`MainNavigationScaffold` / `HomeScreen` / `ExplorarScreen`):** Leitura dos cabeçalhos *"Campanhas abertas"* e *"Explorar doações"*, abas *"Pedem doações"* e *"Oferecem doações"*, cartões de campanha com anúncio do percentual da barra de progresso (quando aceita dinheiro), chips de categoria, ação *"Tenho interesse"*, abas inferiores/laterais e botão flutuante *"Criar campanha ou doação"* / *"Criar nova doação, botão"*.
+   - **Feed Principal, Explorar, Detalhe da Doação e Navegação (`MainNavigationScaffold` / `HomeScreen` / `ExplorarScreen` / `DoacaoDetalheScreen`):** Leitura dos cabeçalhos *"Campanhas abertas"*, *"Explorar doações"* e *"Detalhe da doação"*, abas *"Pedem doações"* e *"Oferecem doações"*, cartões de campanha com anúncio do percentual da barra de progresso (quando aceita dinheiro), chips de categoria, imagem remota com `contentDescription` do item, ação *"Tenho interesse"*, abas inferiores/laterais e botão flutuante *"Criar campanha ou doação"* / *"Criar nova doação, botão"*.
    - **Detalhes da Campanha e Doação em Campanha (`CampanhaDetalheScreen` / `OpcoesDoacaoScreen` / `DoarItensCampanhaScreen` / `DoarDinheiroScreen`):** Navegação pelos cabeçalhos *"Campanha"*, *"Sobre a campanha:"*, *"Itens necessários para doar:"* e *"Locais físicos de coleta:"*, leitura agrupada dos itens e locais de coleta, anúncio de estado do botão *"Adicionar campanha aos favoritos"* / *"Remover campanha dos favoritos"*, cartões de modalidade (*"Contribuir com Dinheiro, botão"* e *"Doar Itens Físicos, botão"*) e confirmação de contribuição PIX/itens.
-   - **Nova Doação e Nova Campanha (`CriarDoacaoScreen` / `CriarCampanhaScreen`):** Leitura dos cards de foto de capa/doação (`Role.Button`), switches de modalidade (*"Ativar pedido de objetos"* e *"Ativar pedido de dinheiro"*), botões *"Diminuir quantidade"* e *"Aumentar quantidade"*, chips de categoria e condição (*"Selecionado, Usado"* / *"Novo"*) e seção de locais físicos de coleta.
+   - **Nova Doação e Nova Campanha (`CriarDoacaoScreen` / `CartaoFotoDoacao` / `CriarCampanhaScreen`):** Leitura dos cards de foto da doação (seletor de galeria com rótulo `"Escolher foto da galeria"`, prévia `"Prévia da foto escolhida"`, botões `"Trocar foto"` e `"Remover foto"`) e capa da campanha (`Role.Button`), switches de modalidade (*"Ativar pedido de objetos"* e *"Ativar pedido de dinheiro"*), botões *"Diminuir quantidade"* e *"Aumentar quantidade"*, chips de categoria e condição (*"Selecionado, Usado"* / *"Novo"*) e seção de locais físicos de coleta.
    - **Histórico e Efetivação (`HistoricoScreen` / `EfetivarDoacaoScreen`):** Navegação entre as abas *"Feitas"*, *"Interessados"*, *"Recebidas"* e *"Campanhas"*, leitura agrupada dos cartões do histórico, seleção do interessado e confirmação da entrega no local informado.
    - **Perfil, Edição de Dados e Alteração de Senha (`PerfilScreen`, `EditarPerfilScreen` e `AlterarSenhaScreen`):** Leitura dos cabeçalhos *"Meu Perfil"*, *"Informações da conta"*, *"Meus dados e endereço"* e *"Segurança e conta"*, leitura agrupada das métricas e detalhes cadastrais, campos de formulário com máscara de CEP e botões de alternância de visibilidade de senha (*"Mostrar senha atual"*, *"Mostrar nova senha"*, *"Mostrar confirmação de senha"*).
 

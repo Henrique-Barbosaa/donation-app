@@ -11,7 +11,7 @@ O código comum (`commonMain`) está organizado em três camadas com dependênci
 ```mermaid
 flowchart TD
     subgraph UI["Camada de Apresentação (ui)"]
-        Screens["Telas @Composable\n(HomeScreen, ExplorarScreen, HistoricoScreen, CriarDoacaoScreen,\nCriarCampanhaScreen, EfetivarDoacaoScreen, DoarItensCampanhaScreen,\nDoarDinheiroScreen, CampanhaDetalheScreen, PerfilScreen,\nEditarPerfilScreen, AlterarSenhaScreen, LoginScreen, SignUpScreen)"]
+        Screens["Telas @Composable\n(HomeScreen, ExplorarScreen, DoacaoDetalheScreen, HistoricoScreen,\nCriarDoacaoScreen, CriarCampanhaScreen, EfetivarDoacaoScreen,\nDoarItensCampanhaScreen, DoarDinheiroScreen, CampanhaDetalheScreen,\nPerfilScreen, EditarPerfilScreen, AlterarSenhaScreen, LoginScreen, SignUpScreen)"]
         ViewModels["ViewModels Multiplataforma\n(CampanhasViewModel, ExplorarViewModel, HistoricoViewModel,\nCriarDoacaoViewModel, CriarCampanhaViewModel, EfetivarDoacaoViewModel,\nDoarItensCampanhaViewModel, DoarDinheiroViewModel, PerfilViewModel, AuthViewModel)"]
         TelaEstado["Estados Imutáveis & Classe Selada\n(TelaEstado: Carregando | Vazio | Sucesso | Erro)"]
     end
@@ -111,7 +111,7 @@ sequenceDiagram
 * **Por que essa abordagem para o MVP:**
   1. **Zero sobrecarga de geração de código nativo:** Como os payloads de campanhas, doações disponíveis, histórico de doações, quantidades doadas por item e IDs de favoritos/interesses (isolados por `userId`) já são coleções estruturadas consumidas via `kotlinx.serialization`, a gravação atômica em arquivos JSON na pasta `filesDir` do dispositivo persiste os dados entre fechamentos do app sem exigir schemas SQL complexos.
   2. **Suporte completo a todos os alvos KMP (Android, Desktop JVM e iOS):** Funciona de forma uniforme nos três alvos configurados no projeto e permite injeção direta de leitores/escritores em memória nos testes automatizados (`RepositoryAndCacheTest` e `ExplorarECriarCampanhaTest`).
-  3. **Experiência Offline Transparente:** A sessão autenticada é persistida em disco (`PersistentTokenStorage` em `sessao_usuario_cache.json`) e, a cada resposta bem-sucedida do backend, a cópia local é atualizada (campanhas, minhas campanhas por instituição, doações disponíveis e histórico isolado por `userId`). Quando o dispositivo fecha e reabre o aplicativo sem rede, o `NavHost` restaura a sessão persistida, entra diretamente na tela principal e recupera imediatamente os dados locais com `desatualizado = true`, exibindo o banner de modo offline.
+  3. **Experiência Offline Transparente:** A sessão autenticada é persistida em disco (`PersistentTokenStorage` em `sessao_usuario_cache.json`) e, a cada resposta bem-sucedida do backend, a cópia local é atualizada (campanhas, minhas campanhas por instituição, doações disponíveis, perfil do usuário e histórico isolado por `userId`). Quando o dispositivo fecha e reabre o aplicativo sem rede, o `NavHost` restaura a sessão persistida, entra diretamente na tela principal e recupera imediatamente os dados locais com `desatualizado = true`, exibindo o banner de modo offline.
 
 ---
 
@@ -123,7 +123,7 @@ sequenceDiagram
 | **Feed de Campanhas & Favoritos** | `HomeScreen`, `CampanhaDetalheScreen`, `CampanhasViewModel` | `GET /api/campanhas`, `GET /api/campanhas/{id}` |
 | **Criação e Gestão de Campanhas (Itens e/ou PIX com Meta Real)** | `CriarCampanhaScreen`, `CriarCampanhaViewModel`, `HistoricoScreen` (aba `Campanhas`), `CampanhaDetalheScreen` | `POST /api/campanhas` (multipart), `GET /api/campanhas/minhas`, `PUT /api/campanhas/{id}/finalizar`, `PUT /api/campanhas/{id}/cancelar` |
 | **Doação em Campanha (Itens e PIX)** | `OpcoesDoacaoScreen`, `DoarItensCampanhaScreen`, `DoarDinheiroScreen`, `DoarItensCampanhaViewModel`, `DoarDinheiroViewModel` | `POST /api/doacoes` (multipart, atualizando `arrecadado_em_centavos` quando há contribuição PIX) |
-| **Publicação de Doações** | `CriarDoacaoScreen`, `CriarDoacaoViewModel` | `POST /api/doacoes` (multipart) |
-| **Feed de Doações Disponíveis e Interesse** | `ExplorarScreen`, `HomeScreen` (aba `Oferecem doações`), `ExplorarViewModel` | `GET /api/doacoes/disponiveis`, `POST /api/doacoes/{id}/interesse`, `DELETE /api/doacoes/{id}/interesse` |
+| **Publicação de Doações (com Foto Real via FileKit)** | `CriarDoacaoScreen`, `CartaoFotoDoacao`, `CriarDoacaoViewModel` | `POST /api/doacoes` (multipart com parte JSON `doacao` + arquivo `imagem`) |
+| **Feed de Doações Disponíveis, Detalhe (Coil 3) e Interesse** | `ExplorarScreen`, `DoacaoDetalheScreen`, `ImagemRemota`, `HomeScreen` (aba `Oferecem doações`), `ExplorarViewModel` | `GET /api/doacoes/disponiveis`, `GET /api/doacoes/{id}`, `POST /api/doacoes/{id}/interesse`, `DELETE /api/doacoes/{id}/interesse` |
 | **Efetivação e Histórico de Doações** | `HistoricoScreen` (`Feitas`, `Interessados`, `Recebidas`, `Campanhas`), `EfetivarDoacaoScreen`, `HistoricoViewModel`, `EfetivarDoacaoViewModel` | `GET /api/doacoes/minhas`, `GET /api/doacoes/recebidas`, `GET /api/doacoes/{id}/interessados`, `PUT /api/doacoes/{id}/efetivar`, `DELETE /api/doacoes/{id}` |
 | **Perfil, Edição de Dados e Alteração de Senha** | `PerfilScreen`, `EditarPerfilScreen`, `AlterarSenhaScreen`, `PerfilViewModel` | `GET /api/usuarios/pessoa-fisica/{id}`, `GET /api/usuarios/instituicao/{id}`, `PUT /api/usuarios/perfil`, `PUT /api/usuarios/senha` |
