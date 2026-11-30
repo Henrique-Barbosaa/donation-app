@@ -4,7 +4,7 @@
 > Aplicativo multiplataforma de doações desenvolvido para a disciplina **DIM0524 — Desenvolvimento de Sistemas para Dispositivos Móveis** (UFRN / IMD — 2026.2).  
 > **Vídeo de Apresentação (Sprint 0):** [Acessar vídeo da Sprint 0 (Google Drive)](https://drive.google.com/file/d/1XYmtlHjPJ0udTKIbNDiesJBjIHMar3O8/view?usp=sharing)  
 > **Vídeo de Apresentação (Sprint 1):** [Acessar vídeo da Sprint 1 (Google Drive)](https://drive.google.com/drive/folders/12fEucObhW5YguU4JAUaxxDRwLSnvapnZ)  
-> **Vídeo de Apresentação (Sprint 2):** *(Inserir link do vídeo final de 5 minutos)*
+> **Vídeo de Apresentação (Sprint 2):** [Acessar vídeo da Sprint 2 (Google Drive)](https://drive.google.com/drive/u/0/folders/1f9zB88FuuqPGR148s_caEq1s_Y0BGZiL)
 
 ## Equipe
 * **Nome da Equipe:** Team Solidar.io
